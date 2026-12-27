@@ -96,7 +96,8 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
             int function = ChooseKit(c);
             if (function == 0) continue;
             if (function == ItemInfo.RobotKitFunction) RepairScope.Mark(c.Medical!);
-            world.Commands.Enqueue(new TreatOrder([id], id) { Tick = world.Tick + 1 });
+            // Meitou 0.53 separates the native first-aid and robotics order flags.
+            world.Commands.Enqueue(new TreatOrder([id], id) { Tick = world.Tick + 1, Robot = function == ItemInfo.RobotKitFunction });
             attempt.Last = world.Tick;
             attempt.Count++;
             if (settings.Debug) log?.Invoke(id, medic, attempt.Count, function);
