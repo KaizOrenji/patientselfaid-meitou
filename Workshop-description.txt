@@ -1,0 +1,10 @@
+[h1][Meitou] Patient Self Aid (QoL)[/h1]
+
+MeitouClient adaptation of Patient Self Aid (QoL) by LEOPARD / xxxLEOPARDxxx, adapted by KaizOrenji.
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3812149895]Original mod[/url]
+
+A conscious, standing patient can help with their own treatment while a medic is already treating them, using available kits, including robotic prostheses. Independent implementation of documented v4/v5 behaviour; later original features are not claimed. Updated for the native robot repair order in Meitou 0.53.
+
+Requires MeitouClient 0.53.0 and the original mod. Keep the original enabled and place this code-only port below it. Original native plugin is not used by Meitou. 28/28 CPU fixture checks passed in each of English and French with official Meitou 0.53.0 libraries, real loader, ordinary and robotic self-aid, retry limits and medical save data. The original code initially failed the robotic test; corrected using the new native TreatOrder.Robot flag and retested. Full game session still pending. Unofficial AI-assisted beta port.
+
+Source code: [url=https://github.com/KaizOrenji/patientselfaid-meitou]GitHub[/url]
