@@ -72,7 +72,7 @@ static class PatientChecks
         var debug = group.Settings.Single(s => s.Key == "Debug");
         bool french = locale == "fr_FR";
         Check(Show(enabled.Label) == (french ? "Activer les soins sur soi" : enabled.Label) &&
-            Show(debug.Label) == (french ? "Journal d�taill�" : debug.Label), $"{locale}: both settings labels");
+            Show(debug.Label) == (french ? "Journal détaillé" : debug.Label), $"{locale}: both settings labels");
         Check((Show(enabled.Hint) != enabled.Hint) == french && (Show(debug.Hint) != debug.Hint) == french,
             $"{locale}: both settings hints and English fallback");
     }
