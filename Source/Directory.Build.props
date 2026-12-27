@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\.runtime\0.25.0\Meitou-0.25.0-win-x64</GameDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Meitou.Core"><HintPath>$(GameDir)\Meitou.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Data"><HintPath>$(GameDir)\Meitou.Data.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Simulation"><HintPath>$(GameDir)\Meitou.Simulation.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MeitouClient"><HintPath>$(GameDir)\MeitouClient.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(GameDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
+

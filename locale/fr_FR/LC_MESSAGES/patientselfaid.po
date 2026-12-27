@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: fr_FR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Enable self-aid"
+msgstr "Activer les soins sur soi"
+
+msgid "A conscious standing player patient uses their own kit while another player medic treats them."
+msgstr "Un patient de votre escouade, conscient et debout, utilise son propre kit pendant qu'un autre personnage joueur le soigne."
+
+msgid "Detailed log"
+msgstr "Journal d�taill�"
+
+msgid "Log issued self-treatment orders; disabled by default."
+msgstr "Consigne les ordres de soins sur soi. D�sactiv� par d�faut."
+
+msgid "Patient Self Aid: {1} helping alongside {2}; attempt {3}/3; kit function {4}."
+msgstr "Patient Self Aid - {1} se soigne avec l'aide de {2}, tentative {3}/3, type de kit {4}."

@@ -1,0 +1,11 @@
+{
+  "id": "local.patientselfaid.meitou",
+  "version": "0.2.3",
+  "apiVersion": 2,
+  "gameVersion": "=0.25.0",
+  "assemblies": [
+    "PatientSelfAid.Meitou.dll"
+  ],
+  "entry": "KenshiPorts.PatientSelfAid.PatientMod"
+}
+

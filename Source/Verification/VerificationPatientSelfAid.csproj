@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PatientSelfAid/PatientSelfAid.csproj"><Private>false</Private></ProjectReference>
+  </ItemGroup>
+</Project>
