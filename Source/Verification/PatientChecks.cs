@@ -22,7 +22,7 @@ static class PatientChecks
     static GameDatabase s_db=null!;
     static PopulationData s_population=null!;
     static void Check(bool okay,string message){if(!okay)throw new Exception("FAIL: "+message);Console.WriteLine("PASS: "+message);s_passed++;}
-    public static void Run(string root, string locale, string original)
+    public static void Run(string root, string locale)
     {
         string installRoot = Path.Combine(root, "Build", "locale-fixture", locale);
         Directory.CreateDirectory(Path.Combine(installRoot, "data"));
@@ -47,18 +47,16 @@ static class PatientChecks
         }
         s_db.Apply(data,"fixtures.mod");
         string path=Path.Combine(root,"Workshop","PatientSelfAid-Meitou","PatientSelfAid-Meitou.mod");
-        var originalData=FcsReader.ReadFile(original);
-        s_db.Apply(originalData,"PatientSelfAid.mod");
         var ownData=FcsReader.ReadFile(path);
-        Check(originalData.Records.Count==0&&ownData.Records.Count==0&&ownData.Dependencies.Contains("PatientSelfAid.mod"),"Original and independent empty data contain no duplicate records");
+        Check(ownData.Records.Count==0&&ownData.Dependencies.Count==0&&ownData.References.Count==0,"Standalone FCS contains zero records, no native dependency or references");
         s_db.Apply(ownData,"PatientSelfAid-Meitou.mod");
         s_population=new PopulationData{Db=s_db,Sites=[],Factions=[]};
         var version = typeof(ModHost).Assembly.GetName().Version!;
         Check(version is { Major: 0, Minor: 53, Build: 0 }, "Official 0.53.0 libraries are loaded");
-        s_host = ModHost.Load(new ModHostOptions([new("PatientSelfAid", original, ModSource.Local),new("PatientSelfAid-Meitou", path, ModSource.Local)], s_db, s_population,
+        s_host = ModHost.Load(new ModHostOptions([new("PatientSelfAid-Meitou", path, ModSource.Local)], s_db, s_population,
             () => null, GameVersion: new CodeModVersion(version.Major, version.Minor, version.Build)));
         foreach(var note in s_host.Notices)Console.WriteLine(note);
-        Check(s_host.Mods.Count==1&&s_host.Mods[0].Assemblies.Single().GetName().Name=="PatientSelfAid.Meitou","Real 0.53.0 loader accepts PatientSelfAid and installs its exact patches");
+        Check(s_host.Mods.Count==1&&s_host.Notices.Count==0&&s_host.Mods[0].Assemblies.Single().GetName().Name=="PatientSelfAid.Meitou","Real 0.53.0 loader accepts PatientSelfAid and installs its exact patches");
         CheckSettings(selected.Code);
         string? specific=Environment.GetEnvironmentVariable("PATIENT_REGRESSION_CASE");
         if(specific is null){Choices(); Integration(false); Integration(true); NoNearbyTreatment(); BoundedRetries(); Persistence();}

@@ -1,3 +1,8 @@
+# v0.2.5 — standalone edition (Meitou 0.53.0)
+
+- Removed the unnecessary native FCS/Workshop dependency. Original FCS contained zero records; the independently written C# implementation needs no original data or asset. No original mod files included and no original loaded in the verification fixture.
+- Same tested 0.2.4 DLL, save key and implementation; only native header/manifest/verification/docs changed. Existing standalone saved medical state remains compatible.
+- 34/34 CPU fixture checks in each of EN/FR pass with official Meitou 0.53 loader, with the original entirely absent and no loader notices. Full game pending.
 # v0.2.4 — scope and cancellation integrity (Meitou 0.53.0)
 
 - Splint-only treatment no longer triggers automatic first aid from the patient. The native kneeling predicate alone also included splints.

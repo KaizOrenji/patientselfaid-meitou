@@ -5,4 +5,4 @@ AssemblyLoadContext.Default.Resolving+=(context,name)=>{
         :Path.Combine(Environment.GetEnvironmentVariable("MEITOU_GAME_DIR")!,name.Name+".dll");
     return File.Exists(path)?context.LoadFromAssemblyPath(path):null;
 };
-PatientChecks.Run(root, args.Length > 1 ? args[1] : "en_GB",Path.GetFullPath(args[2]));
+PatientChecks.Run(root, args.Length > 1 ? args[1] : "en_GB");

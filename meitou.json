@@ -1,6 +1,6 @@
 {
   "id": "local.patientselfaid.meitou",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "apiVersion": 2,
   "gameVersion": "=0.53.0",
   "assemblies": [
