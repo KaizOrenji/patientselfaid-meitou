@@ -60,7 +60,12 @@ static class PatientChecks
         foreach(var note in s_host.Notices)Console.WriteLine(note);
         Check(s_host.Mods.Count==1&&s_host.Mods[0].Assemblies.Single().GetName().Name=="PatientSelfAid.Meitou","Real 0.53.0 loader accepts PatientSelfAid and installs its exact patches");
         CheckSettings(selected.Code);
-        Choices(); Integration(false); Integration(true); NoNearbyTreatment(); BoundedRetries(); Persistence();
+        string? specific=Environment.GetEnvironmentVariable("PATIENT_REGRESSION_CASE");
+        if(specific is null){Choices(); Integration(false); Integration(true); NoNearbyTreatment(); BoundedRetries(); Persistence();}
+        if(specific is null or "splint") SplintExclusion();
+        if(specific is null or "cancel") CancelScope();
+        if(specific is null or "medkit") NewOrganicKit();
+        if(specific is null or "pending") RejectedIntent();
         Console.WriteLine($"ALL {s_passed} PATIENT SELF AID CHECKS PASSED; fixtures, not a full play session.");
     }
     static void CheckSettings(string locale)
@@ -180,6 +185,51 @@ static class PatientChecks
         medic.TreatKneels = true;
         for (int tick = 0; tick < 40; tick++) world.RunTick();
         Check(Attempts(pid) > 0 && Attempts(oid) == 0, "Only the medic's actual target can self-treat");
+    }
+    static Type Scope()=>s_host.Mods[0].Assemblies.Single(a=>a.GetName().Name=="PatientSelfAid.Meitou").GetType("KenshiPorts.PatientSelfAid.RepairScope")!;
+    static void SetMark(MedicalState body)=>Scope().GetMethod("Mark")!.Invoke(null,[body]);
+    static bool IsMarked(MedicalState body)=>(bool)Scope().GetMethod("Marked")!.Invoke(null,[body])!;
+    static void SplintExclusion()
+    {
+        var system=Mod();using var world=new World(new WorldSettings{PublishSnapshots=false},new Flat(),[system]);
+        var patient=Cold();var pid=world.Characters.Spawn(new CharacterHot{Alive=true},patient,0);
+        var doctor=Cold(false);doctor.TreatTarget=pid;doctor.TreatKneels=true;doctor.TreatSplint=true;
+        world.Characters.Spawn(new CharacterHot{Alive=true,Task=(byte)CharacterTask.Treat},doctor,0);
+        for(int i=0;i<40;i++)world.RunTick();
+        Check((int)system.GetType().GetMethod("Attempts")!.Invoke(system,[pid])! ==0,"Splinting alone does not trigger a new self-bandaging order");
+    }
+    static void CancelScope()
+    {
+        var patient=Cold(robotPart:true,organicKit:false,robotKit:true);
+        SetMark(patient.Medical!);
+        var native=typeof(FirstAidSystem).GetMethod("LetGo",BindingFlags.NonPublic|BindingFlags.Static)!;
+        native.Invoke(null,[patient]);
+        Check(!IsMarked(patient.Medical!),"Native treatment cancellation/transition clears the temporary robot-only scope, not only normal completion");
+    }
+    static void NewOrganicKit()
+    {
+        using var world=new World(new WorldSettings{PublishSnapshots=false},new Flat(),[]);
+        var patient=Cold(robotPart:true,organicKit:false,robotKit:true);
+        patient.Medical!.ApplyHit(0,new HitDamage(15,0,0),new MedicalContext(GameConstants.From(null),new BodyOptions(),patient.Race!));
+        Check(patient.Medical.Wounds.Count>0,"Fixture has a real open organic wound");
+        SetMark(patient.Medical);
+        patient.Inventory!.Items.Add(new ItemInstance{Record="kit",Type=FcsRecordType.Item,ItemFunction=1,Charges=1000,MaxCharges=1000,Section="main",Quantity=1,Width=1,Height=1});
+        var pid=world.Characters.Spawn(new CharacterHot{Alive=true},patient,0);
+        var scope=Scope();object?[] args=[world,new Effect{Kind=FirstAidSystem.EffectTreat,Source=pid.Slot,Target=pid.Slot},null];
+        scope.GetMethod("Begin")!.Invoke(null,args);
+        try{Check(patient.Medical.Wounds.Count>0,"Acquiring an organic kit after a repair intent never hides organic wounds from native treatment");}
+        finally{scope.GetMethod("Finish")!.Invoke(null,[null,args[2]]);}
+    }
+    static void RejectedIntent()
+    {
+        var system=Mod();using var world=new World(new WorldSettings{PublishSnapshots=false},new Flat(),[system]);
+        var patient=Cold(robotPart:true,organicKit:false,robotKit:true);var pid=world.Characters.Spawn(new CharacterHot{Alive=true},patient,0);
+        var doctor=Cold(false);doctor.TreatTarget=pid;doctor.TreatKneels=true;world.Characters.Spawn(new CharacterHot{Alive=true,Task=(byte)CharacterTask.Treat},doctor,0);
+        for(int i=0;i<40;i++)world.RunTick();
+        Check(IsMarked(patient.Medical!),"Rejected-order fixture records a pending robot intent");
+        doctor.TreatKneels=false;
+        for(int i=0;i<40;i++)world.RunTick();
+        Check(!IsMarked(patient.Medical!),"Rejected robot order cannot retain an intent after external treatment ends");
     }
     static void Persistence()
     {

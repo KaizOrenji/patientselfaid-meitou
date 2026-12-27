@@ -69,6 +69,7 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
         if (_revision != settings.Revision)
         {
             _revision = settings.Revision;
+            foreach(var id in _attempts.Keys) ClearInactive(world,id);
             _attempts.Clear();
             _nextScan = 0;
         }
@@ -77,17 +78,22 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
         _nextScan = world.Tick + Math.Max(1, (long)Math.Ceiling(.5 / world.TickSeconds));
         var table = world.Characters;
         var targets = new Dictionary<CharacterId, CharacterId>();
+        List<CharacterId>? idleMarks=null;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             var id = table.IdOf(slot);
+            if(table.Cold(slot) is { Medical: { } body } marked && RepairScope.Marked(body) && (marked.TreatTarget!=id || table.Next[slot].Task!=(byte)CharacterTask.Treat))
+                (idleMarks ??= []).Add(id);
             if (!table.TryResolveNext(id, out _)
                 || table.Cold(slot) is not { IsPlayer: true, InCombat: false, Medical: { Incapacitated: false } } c) continue;
-            if (!FirstAidSystem.AtTreatment(c, (CharacterTask)table.Next[slot].Task)) continue;
+            if (c.TreatSplint || !FirstAidSystem.AtTreatment(c, (CharacterTask)table.Next[slot].Task)) continue;
             var target = c.TreatTarget;
             if (target == id) continue;
             if (table.TryResolveNext(target, out int patient) && table.Cold(patient)?.IsPlayer == true) targets.TryAdd(target, id);
         }
-        foreach (var id in _attempts.Keys.Where(id => !targets.ContainsKey(id)).ToArray()) _attempts.Remove(id);
+        foreach (var id in _attempts.Keys.Where(id => !targets.ContainsKey(id)).ToArray())
+        { ClearInactive(world,id); _attempts.Remove(id); }
+        if(idleMarks is not null)foreach(var id in idleMarks)if(!targets.ContainsKey(id))ClearInactive(world,id);
         foreach (var (id, medic) in targets.OrderBy(p => p.Key.Slot))
         {
             if (!_attempts.TryGetValue(id, out var attempt)) _attempts[id] = attempt = new();
@@ -104,6 +110,12 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
         }
     }
 
+    static void ClearInactive(World world, CharacterId id)
+    {
+        var table=world.Characters;
+        if(table.TryResolveNext(id,out int slot)&&table.Cold(slot) is { Medical: { } body } cold
+            && (cold.TreatTarget!=id||table.Next[slot].Task!=(byte)CharacterTask.Treat)) RepairScope.Clear(body);
+    }
     public static bool CanHelp(World world, int slot, CharacterCold c) => c is
         { IsPlayer: true, InCombat: false, Fleeing: false, Medical: { Incapacitated: false, Standing: true } }
         && c.CarriedBy.IsNone && c.InSomething == HeldState.None && c.OrderQueue.Count == 0

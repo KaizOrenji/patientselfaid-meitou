@@ -17,13 +17,14 @@ public static class RepairScope
     [ThreadStatic] static MedicalState? s_current;
     public static void Mark(MedicalState body) => s_repairs.GetValue(body, _ => new());
     public static bool Marked(MedicalState body) => s_repairs.TryGetValue(body, out _);
+    public static void Clear(MedicalState body) => s_repairs.Remove(body);
     public static void Install(Harmony harmony)
     {
         var firstAid = typeof(FirstAidSystem);
         var medical = typeof(MedicalState);
         harmony.Patch(Require(firstAid, nameof(FirstAidSystem.Apply), typeof(World), typeof(Effect).MakeByRefType()),
             prefix: H(nameof(Begin)), finalizer: H(nameof(Finish)));
-        harmony.Patch(Require(firstAid, "End", typeof(World), typeof(int)), postfix: H(nameof(End)));
+        harmony.Patch(Require(firstAid, "LetGo", typeof(CharacterCold)), postfix: H(nameof(End)));
         harmony.Patch(typeof(MedicalState).GetProperty(nameof(MedicalState.Wounds))!.GetMethod!, postfix: H(nameof(Wounds)));
         harmony.Patch(Require(medical, nameof(MedicalState.WriteSave), typeof(IDictionary<string, float>),
             typeof(IDictionary<string, bool>), typeof(IDictionary<string, string>), typeof(IDictionary<string, int>)),
@@ -40,12 +41,17 @@ public static class RepairScope
         __state = s_current;
         s_current = null;
         if (effect.Kind == FirstAidSystem.EffectTreat && effect.Source == effect.Target && effect.Source >= 0
-            && effect.Source < world.Characters.HighWater && world.Characters.Cold(effect.Source)?.Medical is { } body && Marked(body)) s_current = body;
+            && effect.Source < world.Characters.HighWater && world.Characters.Cold(effect.Source) is { Medical: { } body } cold && Marked(body))
+        {
+            // Re-evaluate the kit at application time: an acquired organic kit or a completed repair invalidates the narrow bypass.
+            if(!cold.TreatSplint && PatientSystem.ChooseKit(cold)==Meitou.Simulation.Items.ItemInfo.RobotKitFunction) s_current=body;
+            else s_repairs.Remove(body);
+        }
     }
     public static Exception? Finish(Exception? __exception, MedicalState? __state) { s_current = __state; return __exception; }
-    public static void End(World world, int slot)
+    public static void End(CharacterCold cold)
     {
-        if (world.Characters.Cold(slot)?.Medical is { } body) s_repairs.Remove(body);
+        if (cold.Medical is { } body) s_repairs.Remove(body);
     }
     public static void Wounds(MedicalState __instance, ref IReadOnlyList<float> __result)
     {
