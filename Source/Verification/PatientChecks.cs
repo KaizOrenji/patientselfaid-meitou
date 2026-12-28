@@ -52,11 +52,11 @@ static class PatientChecks
         s_db.Apply(ownData,"PatientSelfAid-Meitou.mod");
         s_population=new PopulationData{Db=s_db,Sites=[],Factions=[]};
         var version = typeof(ModHost).Assembly.GetName().Version!;
-        Check(version is { Major: 0, Minor: 53, Build: 0 }, "Official 0.53.0 libraries are loaded");
+        Check(version is { Major: 0, Minor: 27, Build: 0 }, "Official 0.27.0 libraries are loaded");
         s_host = ModHost.Load(new ModHostOptions([new("PatientSelfAid-Meitou", path, ModSource.Local)], s_db, s_population,
             () => null, GameVersion: new CodeModVersion(version.Major, version.Minor, version.Build)));
         foreach(var note in s_host.Notices)Console.WriteLine(note);
-        Check(s_host.Mods.Count==1&&s_host.Notices.Count==0&&s_host.Mods[0].Assemblies.Single().GetName().Name=="PatientSelfAid.Meitou","Real 0.53.0 loader accepts PatientSelfAid and installs its exact patches");
+        Check(s_host.Mods.Count==1&&s_host.Notices.Count==0&&s_host.Mods[0].Assemblies.Single().GetName().Name=="PatientSelfAid.Meitou","Real 0.27.0 loader accepts PatientSelfAid and installs its exact patches");
         CheckSettings(selected.Code);
         string? specific=Environment.GetEnvironmentVariable("PATIENT_REGRESSION_CASE");
         if(specific is null){Choices(); Integration(false); Integration(true); NoNearbyTreatment(); BoundedRetries(); Persistence();}
