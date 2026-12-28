@@ -33,7 +33,7 @@ public sealed class PatientSettings
     [Setting("Enable self-aid", Hint = "A conscious standing player patient uses their own kit while another player medic treats them.")]
     public bool Enabled { get => Volatile.Read(ref _enabled) != 0; set => Set(ref _enabled, value); }
     [Setting("Detailed log", Hint = "Log issued self-treatment orders; disabled by default.")]
-    public bool Debug { get => Volatile.Read(ref _debug) != 0; set => Set(ref _debug, value); }
+    public bool Debug { get => Volatile.Read(ref _debug) != 0; set => Volatile.Write(ref _debug, value ? 1 : 0); }
     void Set(ref int field, bool value)
     {
         int next = value ? 1 : 0;
@@ -77,7 +77,7 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
         if (world.Tick < _nextScan) return;
         _nextScan = world.Tick + Math.Max(1, (long)Math.Ceiling(.5 / world.TickSeconds));
         var table = world.Characters;
-        var targets = new Dictionary<CharacterId, CharacterId>();
+        Dictionary<CharacterId, CharacterId>? targets = null;
         List<CharacterId>? idleMarks=null;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
@@ -89,10 +89,17 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
             if (c.TreatSplint || !FirstAidSystem.AtTreatment(c, (CharacterTask)table.Next[slot].Task)) continue;
             var target = c.TreatTarget;
             if (target == id) continue;
-            if (table.TryResolveNext(target, out int patient) && table.Cold(patient)?.IsPlayer == true) targets.TryAdd(target, id);
+            if (table.TryResolveNext(target, out int patient) && table.Cold(patient)?.IsPlayer == true) (targets ??= new()).TryAdd(target, id);
         }
-        foreach (var id in _attempts.Keys.Where(id => !targets.ContainsKey(id)).ToArray())
-        { ClearInactive(world,id); _attempts.Remove(id); }
+        // Most scans have no external medic. Preserve stale-scope cleanup, avoid idle dictionary/LINQ allocations.
+        if (targets is null)
+        {
+            foreach(var id in _attempts.Keys) ClearInactive(world,id);
+            _attempts.Clear();
+            if(idleMarks is not null)foreach(var id in idleMarks)ClearInactive(world,id);
+            return;
+        }
+        PruneAttempts(world,targets);
         if(idleMarks is not null)foreach(var id in idleMarks)if(!targets.ContainsKey(id))ClearInactive(world,id);
         foreach (var (id, medic) in targets.OrderBy(p => p.Key.Slot))
         {
@@ -110,6 +117,12 @@ public sealed class PatientSystem(PatientSettings settings, Action<CharacterId, 
         }
     }
 
+    // Keep the active-treatment predicate closure out of the idle scan method.
+    void PruneAttempts(World world,Dictionary<CharacterId,CharacterId> targets)
+    {
+        foreach (var id in _attempts.Keys.Where(id => !targets.ContainsKey(id)).ToArray())
+        { ClearInactive(world,id); _attempts.Remove(id); }
+    }
     static void ClearInactive(World world, CharacterId id)
     {
         var table=world.Characters;

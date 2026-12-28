@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\.runtime\0.53.0\Meitou-0.53.0-win-x64</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">$(MEITOU_027_DIR)</GameDir>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Meitou.Core"><HintPath>$(GameDir)\Meitou.Core.dll</HintPath><Private>false</Private></Reference>
@@ -14,4 +14,5 @@
     <Reference Include="0Harmony"><HintPath>$(GameDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 </Project>
+
 
